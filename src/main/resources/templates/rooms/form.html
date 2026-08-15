@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel - Habitación</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+        }
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            padding: 12px 20px;
+            display: block;
+            transition: all 0.3s;
+        }
+        .sidebar a:hover {
+            background: #34495e;
+            border-left: 4px solid #3498db;
+        }
+        .sidebar a i {
+            margin-right: 10px;
+        }
+        .sidebar a.active {
+            background: #34495e;
+            border-left: 4px solid #3498db;
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .form-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .form-section h5 {
+            color: #2c3e50;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        .preview-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+        }
+        .preview-card .icon {
+            font-size: 4rem;
+        }
+        .preview-card .price {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+        .info-display {
+            background: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+            min-height: 38px;
+        }
+        .field-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+				<div class="user-info text-center">
+    				<i class="bi bi-person-circle" style="font-size: 3rem;"></i>
+    				<p class="mt-2" sec:authentication="name"></p>
+    				<span class="badge bg-primary" 
+          					th:with="roles=${#authentication.getAuthorities()}"
+          					th:text="${roles.isEmpty() ? '' : #strings.replace(roles.iterator().next().getAuthority(), 'ROLE_', '')}">
+    				</span>
+			</div>
+                <nav class="mt-3">
+                    <a href="/dashboard"><i class="bi bi-house"></i> Dashboard</a>
+                    <a href="/clientes"><i class="bi bi-people"></i> Clientes</a>
+                    <a href="/habitaciones" class="active"><i class="bi bi-door-open"></i> Habitaciones</a>
+                    <a href="/reservas"><i class="bi bi-calendar-check"></i> Reservas</a>
+                    <a href="#" onclick="document.getElementById('logout-form').submit();">
+                        <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                    </a>
+                    <form id="logout-form" th:action="@{/logout}" method="post" style="display: none;"></form>
+                </nav>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-10 main-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>
+                        <i class="bi bi-door-open"></i>
+                        <span th:if="${habitacion.id == null}">Nueva Habitación</span>
+                        <span th:unless="${habitacion.id == null}">Editar Habitación #<span th:text="${habitacion.numero}"></span></span>
+                    </h2>
+                    <a href="/habitaciones" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Volver
+                    </a>
+                </div>
+
+                <div class="row">
+                    <!-- Formulario -->
+                    <div class="col-md-8">
+                        <div class="card shadow">
+                            <div class="card-body">
+                                <form th:action="@{/habitaciones/guardar}" method="post">
+                                    <input type="hidden" name="id" th:value="${habitacion.id}" />
+                                    
+                                    <div class="form-section">
+                                        <h5><i class="bi bi-info-circle"></i> Datos Generales</h5>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="field-label">Número de Habitación *</label>
+                                                <input type="text" class="form-control" 
+                                                       name="numero" 
+                                                       th:value="${habitacion.numero}"
+                                                       placeholder="Ej: 101" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="field-label">Tipo de Habitación *</label>
+                                                <select class="form-select" name="tipo" required>
+                                                    <option value="">Seleccione un tipo...</option>
+                                                    <option value="HABITACION_SIMPLE" 
+                                                            th:selected="${habitacion.tipo == 'HABITACION_SIMPLE'}">Simple</option>
+                                                    <option value="HABITACION_DOBLE" 
+                                                            th:selected="${habitacion.tipo == 'HABITACION_DOBLE'}">Doble</option>
+                                                    <option value="HABITACION_SUITE" 
+                                                            th:selected="${habitacion.tipo == 'HABITACION_SUITE'}">Suite</option>
+                                                    <option value="HABITACION_FAMILIAR" 
+                                                            th:selected="${habitacion.tipo == 'HABITACION_FAMILIAR'}">Familiar</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-section">
+                                        <h5><i class="bi bi-cash"></i> Precio y Capacidad</h5>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="field-label">Precio por Noche *</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">$</span>
+                                                    <input type="number" class="form-control" 
+                                                           name="precioPorNoche" 
+                                                           th:value="${habitacion.precioPorNoche}"
+                                                           placeholder="80.00" required min="0" step="0.01">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="field-label">Capacidad (personas) *</label>
+                                                <input type="number" class="form-control" 
+                                                       name="capacidad"
+                                                       th:value="${habitacion.capacidad}"
+                                                       placeholder="2" required min="1" max="10">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-section">
+                                        <h5><i class="bi bi-toggle-on"></i> Estado</h5>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" 
+                                                   name="disponibilidad" 
+                                                   th:checked="${habitacion.disponibilidad}"
+                                                   id="disponibilidad">
+                                            <label class="form-check-label" for="disponibilidad">
+                                                <span th:if="${habitacion.disponibilidad}">Disponible para reservas</span>
+                                                <span th:unless="${habitacion.disponibilidad}">No disponible</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-section">
+                                        <h5><i class="bi bi-align-left"></i> Descripción</h5>
+                                        <div class="mb-3">
+                                            <label class="field-label">Descripción de la Habitación</label>
+										<textarea class="form-control" 
+          											name="descripcion"
+          											rows="3" 
+          											th:text="${habitacion.descripcion}"
+          											placeholder="Descripción detallada de la habitación..."></textarea>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex gap-2 mt-3">
+                                        <button type="submit" class="btn btn-primary btn-lg">
+                                            <i class="bi bi-check-circle"></i> Guardar Habitación
+                                        </button>
+                                        <a href="/habitaciones" class="btn btn-secondary btn-lg">
+                                            <i class="bi bi-x-circle"></i> Cancelar
+                                        </a>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

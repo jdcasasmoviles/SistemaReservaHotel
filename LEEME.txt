@@ -1,0 +1,9 @@
+Crear la bd
+DROP DATABASE IF EXISTS hotel_reservation_db;
+CREATE DATABASE hotel_reservation_db;
+
+Credenciales para login
+usuario:
+admin
+password:
+admin123

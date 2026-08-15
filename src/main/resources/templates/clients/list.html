@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel - Clientes</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+        }
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            padding: 12px 20px;
+            display: block;
+            transition: all 0.3s;
+        }
+        .sidebar a:hover {
+            background: #34495e;
+            border-left: 4px solid #3498db;
+        }
+        .sidebar a i {
+            margin-right: 10px;
+        }
+        .sidebar a.active {
+            background: #34495e;
+            border-left: 4px solid #3498db;
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .btn-actions {
+            margin: 0 2px;
+        }
+        .modal-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <div class="user-info text-center">
+                    <i class="bi bi-person-circle" style="font-size: 3rem;"></i>
+                    <p class="mt-2" sec:authentication="name"></p>
+                    <span class="badge bg-primary" 
+                          th:with="roles=${#authentication.getAuthorities()}"
+                          th:text="${roles.isEmpty() ? '' : #strings.replace(roles.iterator().next().getAuthority(), 'ROLE_', '')}">
+                    </span>
+                </div>
+                <nav class="mt-3">
+                    <a href="/dashboard"><i class="bi bi-house"></i> Dashboard</a>
+                    <a href="/clientes" class="active"><i class="bi bi-people"></i> Clientes</a>
+                    <a href="/habitaciones"><i class="bi bi-door-open"></i> Habitaciones</a>
+                    <a href="/reservas"><i class="bi bi-calendar-check"></i> Reservas</a>
+                    <a href="#" onclick="document.getElementById('logout-form').submit();">
+                        <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                    </a>
+                    <form id="logout-form" th:action="@{/logout}" method="post" style="display: none;"></form>
+                </nav>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-10 main-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="bi bi-people"></i> Gestión de Clientes</h2>
+                    <a href="/clientes/nuevo" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Nuevo Cliente
+                    </a>
+                </div>
+                
+                <!-- Alerts -->
+                <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show">
+                    <i class="bi bi-check-circle"></i> <span th:text="${param.success}">Operación exitosa</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show">
+                    <i class="bi bi-exclamation-triangle"></i> <span th:text="${param.error}">Error en la operación</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                
+                <!-- Clients Table -->
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-list"></i> Lista de Clientes</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nombre</th>
+                                        <th>Documento</th>
+                                        <th>Contacto</th>
+                                        <th>Email</th>
+                                        <th>Fecha Registro</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cliente : ${clientes}">
+                                        <td th:text="${cliente.id}">1</td>
+                                        <td th:text="${cliente.nombre}">Juan Pérez</td>
+                                        <td th:text="${cliente.documento}">123456789</td>
+                                        <td th:text="${cliente.contacto}">999888777</td>
+                                        <td th:text="${cliente.email}">juan@email.com</td>
+                                        <td th:text="${#temporals.format(cliente.fechaRegistro, 'dd/MM/yyyy HH:mm')}">01/01/2024 12:00</td>
+                                        <td>
+                                            <a th:href="@{/clientes/editar/{id}(id=${cliente.id})}" 
+                                               class="btn btn-sm btn-warning btn-actions" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <!-- ✅ CORREGIDO: Usar data-* attributes -->
+                                            <a href="#" 
+                                               class="btn btn-sm btn-danger btn-actions" 
+                                               th:data-id="${cliente.id}"
+                                               th:data-nombre="${cliente.nombre}"
+                                               onclick="eliminarCliente(this)"
+                                               title="Eliminar">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(clientes)}">
+                                        <td colspan="7" class="text-center py-4">
+                                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                            <p class="mt-2">No hay clientes registrados</p>
+                                            <a href="/clientes/nuevo" class="btn btn-primary btn-sm">
+                                                <i class="bi bi-plus-circle"></i> Registrar primer cliente
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación para Eliminar -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-exclamation-triangle"></i> Eliminar Cliente
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="modal-icon">
+                        <i class="bi bi-person-x" style="color: #dc3545;"></i>
+                    </div>
+                    <h5>¿Está seguro que desea eliminar este cliente?</h5>
+                    <p id="clienteNombre" class="text-muted">Cliente: <span id="nombreClienteEliminar"></span></p>
+                    <div class="alert alert-warning mt-3">
+                        <i class="bi bi-info-circle"></i> 
+                        <strong>Importante:</strong> Si este cliente tiene reservas asociadas, no podrá ser eliminado.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle"></i> Cancelar
+                    </button>
+                    <a href="#" id="deleteLink" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Confirmar Eliminación
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function eliminarCliente(element) {
+            const id = element.getAttribute('data-id');
+            const nombre = element.getAttribute('data-nombre');
+            
+            // Actualizar el nombre del cliente en el modal
+            document.getElementById('nombreClienteEliminar').textContent = nombre || 'Cliente #' + id;
+            document.getElementById('deleteLink').href = '/clientes/eliminar/' + id;
+            
+            // Mostrar el modal
+            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            modal.show();
+        }
+    </script>
+</body>
+</html>

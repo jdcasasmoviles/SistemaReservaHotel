@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel - Habitaciones</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+        }
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            padding: 12px 20px;
+            display: block;
+            transition: all 0.3s;
+        }
+        .sidebar a:hover {
+            background: #34495e;
+            border-left: 4px solid #3498db;
+        }
+        .sidebar a i {
+            margin-right: 10px;
+        }
+        .sidebar a.active {
+            background: #34495e;
+            border-left: 4px solid #3498db;
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .room-card {
+            border-radius: 10px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            height: 100%;
+        }
+        .room-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+        .room-card .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+        }
+        .room-card.available {
+            border-left: 4px solid #28a745;
+        }
+        .room-card.unavailable {
+            border-left: 4px solid #dc3545;
+            opacity: 0.7;
+        }
+        .btn-actions {
+            margin: 0 2px;
+        }
+        .badge-price {
+            font-size: 1.2rem;
+            padding: 8px 15px;
+        }
+        .badge-capacity {
+            font-size: 1rem;
+            padding: 6px 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+				<div class="user-info text-center">
+    				<i class="bi bi-person-circle" style="font-size: 3rem;"></i>
+    				<p class="mt-2" sec:authentication="name"></p>
+    				<span class="badge bg-primary" 
+          					th:with="roles=${#authentication.getAuthorities()}"
+          					th:text="${roles.isEmpty() ? '' : #strings.replace(roles.iterator().next().getAuthority(), 'ROLE_', '')}">
+    				</span>
+			</div>
+                <nav class="mt-3">
+                    <a href="/dashboard"><i class="bi bi-house"></i> Dashboard</a>
+                    <a href="/clientes"><i class="bi bi-people"></i> Clientes</a>
+                    <a href="/habitaciones" class="active"><i class="bi bi-door-open"></i> Habitaciones</a>
+                    <a href="/reservas"><i class="bi bi-calendar-check"></i> Reservas</a>
+                    <a href="#" onclick="document.getElementById('logout-form').submit();">
+                        <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                    </a>
+                    <form id="logout-form" th:action="@{/logout}" method="post" style="display: none;"></form>
+                </nav>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-10 main-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="bi bi-door-open"></i> Gestión de Habitaciones</h2>
+                    <div>
+                        <a href="/habitaciones/nuevo" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Nueva Habitación
+                        </a>
+                        <button class="btn btn-outline-secondary" onclick="window.location.reload()">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Alerts -->
+                <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show">
+                    <i class="bi bi-check-circle"></i> <span th:text="${param.success}">Operación exitosa</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show">
+                    <i class="bi bi-exclamation-triangle"></i> <span th:text="${param.error}">Error en la operación</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Filters -->
+                <div class="card shadow mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label">Filtrar por estado</label>
+                                <select class="form-select" id="filterStatus" onchange="filterRooms()">
+                                    <option value="all">Todas</option>
+                                    <option value="available">Disponibles</option>
+                                    <option value="unavailable">No disponibles</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Filtrar por tipo</label>
+                                <select class="form-select" id="filterType" onchange="filterRooms()">
+                                    <option value="all">Todos</option>
+                                    <option value="HABITACION_SIMPLE">Simple</option>
+                                    <option value="HABITACION_DOBLE">Doble</option>
+                                    <option value="HABITACION_SUITE">Suite</option>
+                                    <option value="HABITACION_FAMILIAR">Familiar</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <a href="/reservas/nuevo" class="btn btn-success w-100">
+                                    <i class="bi bi-calendar-check"></i> Nueva Reserva
+                                </a>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <span class="badge bg-info text-white w-100 p-3">
+                                    <i class="bi bi-info-circle"></i> Total: <span th:text="${#lists.size(habitaciones)}">0</span> habitaciones
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Rooms Grid -->
+                <div class="row" id="roomsContainer">
+                    <!-- ✅ CORREGIDO: Usar habitaciones (plural) -->
+                    <div class="col-md-6 col-lg-4 mb-4 room-item" 
+                         th:each="habitacion : ${habitaciones}"
+                         th:data-available="${habitacion.disponibilidad}"
+                         th:data-type="${habitacion.tipo}">
+                        <div class="card room-card shadow-sm" 
+                             th:classappend="${habitacion.disponibilidad ? 'available' : 'unavailable'}">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-hash"></i> Habitación <span th:text="${habitacion.numero}">101</span></span>
+                                <span class="badge bg-light text-dark" th:text="${habitacion.tipo}">Simple</span>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <span class="badge bg-primary badge-price">
+                                        $<span th:text="${#numbers.formatDecimal(habitacion.precioPorNoche, 0, 'COMMA', 2, 'POINT')}">80.00</span>
+                                    </span>
+                                    <span class="badge bg-secondary badge-capacity float-end">
+                                        <i class="bi bi-people"></i> <span th:text="${habitacion.capacidad}">1</span> personas
+                                    </span>
+                                </h5>
+                                <p class="card-text text-muted" th:text="${habitacion.descripcion}">Descripción de la habitación</p>
+                                <hr>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span th:if="${habitacion.disponibilidad}" class="badge bg-success">
+                                        <i class="bi bi-check-circle"></i> Disponible
+                                    </span>
+                                    <span th:unless="${habitacion.disponibilidad}" class="badge bg-danger">
+                                        <i class="bi bi-x-circle"></i> No disponible
+                                    </span>
+                                    <div>
+                                        <a th:href="@{/habitaciones/editar/{id}(id=${habitacion.id})}" 
+                                           class="btn btn-sm btn-warning btn-actions" title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="#" 
+                                           class="btn btn-sm btn-danger btn-actions" 
+                                           th:onclick="'eliminarHabitacion(' + ${habitacion.id} + ')'"
+                                           title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Mensaje cuando no hay habitaciones -->
+                    <div th:if="${#lists.isEmpty(habitaciones)}" class="col-12">
+                        <div class="text-center py-5">
+                            <i class="bi bi-door-open" style="font-size: 4rem; color: #ccc;"></i>
+                            <h4 class="mt-3">No hay habitaciones registradas</h4>
+                            <p class="text-muted">Haga clic en "Nueva Habitación" para agregar la primera</p>
+                            <a href="/habitaciones/nuevo" class="btn btn-primary">
+                                <i class="bi bi-plus-circle"></i> Agregar Habitación
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación para Eliminar -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Eliminar Habitación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>¿Está seguro que desea eliminar esta habitación?</p>
+                    <p class="text-muted">Esta acción no se puede deshacer.</p>
+                    <p><strong>Nota:</strong> No se puede eliminar una habitación que tiene reservas asociadas.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <a href="#" id="deleteLink" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Confirmar Eliminación
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Función para eliminar habitación
+        function eliminarHabitacion(id) {
+            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            document.getElementById('deleteLink').href = '/habitaciones/eliminar/' + id;
+            modal.show();
+        }
+
+        // Función para filtrar habitaciones
+        function filterRooms() {
+            const statusFilter = document.getElementById('filterStatus').value;
+            const typeFilter = document.getElementById('filterType').value;
+            const rooms = document.querySelectorAll('.room-item');
+            
+            rooms.forEach(room => {
+                const isAvailable = room.dataset.available === 'true';
+                const type = room.dataset.type;
+                
+                let show = true;
+                
+                if (statusFilter === 'available' && !isAvailable) {
+                    show = false;
+                }
+                if (statusFilter === 'unavailable' && isAvailable) {
+                    show = false;
+                }
+                if (typeFilter !== 'all' && type !== typeFilter) {
+                    show = false;
+                }
+                
+                room.style.display = show ? '' : 'none';
+            });
+        }
+
+        // Contar habitaciones visibles
+        function updateCount() {
+            const visible = document.querySelectorAll('.room-item[style*="display: block"], .room-item:not([style*="display: none"])');
+            const count = visible.length;
+            document.getElementById('visibleCount').textContent = count;
+        }
+
+        // Ejecutar después de filtrar
+        document.addEventListener('DOMContentLoaded', function() {
+            // Mostrar total de habitaciones
+            const total = document.querySelectorAll('.room-item').length;
+            console.log('Total habitaciones:', total);
+        });
+    </script>
+</body>
+</html>
